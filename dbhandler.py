@@ -1,0 +1,37 @@
+from sqlalchemy import create_engine,text
+engine = create_engine("sqlite+pysqlite:///url_db.db")
+
+# DB creator
+with engine.begin() as conn:
+    conn.execute(text("CREATE TABLE IF NOT EXISTS url (id INTEGER PRIMARY KEY AUTOINCREMENT, link VARCHAR(2048) NOT NULL UNIQUE)"))
+
+def store_URL(url : str):
+    with engine.begin() as conn:
+        conn.execute(text("""INSERT INTO url (link) VALUES (:url)"""),{"url":url})
+        out = conn.execute(text("""SELECT id FROM url WHERE link = :url"""),{"url": url})
+        return out.scalar()
+
+def check(url : str, option : int): # returns if it exists or not
+    with engine.begin() as conn:
+        result = conn.execute(text(""" SELECT id FROM url WHERE link = :url"""),{"url":url})
+        if option == 0:
+            return result.scalar()
+        return result.scalar() is not None
+
+    
+def og_url(id : int):
+    with engine.begin() as conn:
+        out = conn.execute(text("SELECT link FROM url WHERE id = :id"),{"id" : id})
+        return out.scalar()
+
+
+def destroy_db():
+    with engine.begin() as conn:
+        conn.execute(text("""DELETE FROM url;
+        """))
+        conn.execute(text("""DELETE FROM sqlite_sequence where name = "url" """))
+        return {"message":"Congratulationss!! You just destroyed your DB"}
+# boiler plate
+# def (url : str):
+#     with engine.begin() as conn:
+#         conn.execute(text(""" """))
