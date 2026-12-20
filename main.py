@@ -17,7 +17,7 @@ def retrieveurl(url : int):
     return db.og_url(base62.decode(url))  # should pass a decoded url(Shorter one) , which should be the raw ID db.
 
 @app.post("/")
-def home_page():
+def home_pages():
     return {"message":"welcome to shorten-url"}
 
 @app.post("/shorten")
