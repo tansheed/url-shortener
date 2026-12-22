@@ -1,199 +1,242 @@
-URL Shortener
+# URL Shortener
 
-A lightweight URL Shortener built using Python, FastAPI, SQLAlchemy, SQLite, and Base62 encoding.
+**Version 1.1**
 
-This application converts long URLs into shorter, compact identifiers using Base62 encoding. It stores URLs in an SQLite database and allows users to retrieve the original URLs using their generated short codes.
+A lightweight URL shortening service built with **Python, FastAPI, SQLAlchemy, SQLite, and Base62 encoding**.
 
-🚀 Features
-URL Shortening: Converts long URLs into compact Base62-encoded identifiers.
-Duplicate URL Detection: Checks whether a URL already exists before inserting it into the database.
-URL Retrieval: Decodes short codes and retrieves the corresponding original URLs.
-Persistent Storage: Uses SQLite to store URL mappings.
-SQLAlchemy ORM: Handles database operations.
-REST API: Provides endpoints using FastAPI.
-Database Management: Includes an endpoint to delete stored URL data.
-🛠️ Technology Stack
-Technology	Purpose
-Python	Core programming language
-FastAPI	REST API framework
-SQLAlchemy	Object Relational Mapper (ORM)
-SQLite	Database storage
-PyBase62	Base62 encoding and decoding
-Uvicorn	ASGI application server
-📁 Project Structure
-text
+Convert long URLs into compact identifiers, store them persistently, and retrieve the original URLs whenever needed.
+
+---
+
+## Features
+
+- **URL Shortening:** Converts database IDs into compact Base62 identifiers.
+- **Duplicate Detection:** Checks whether a URL already exists before creating a new database entry.
+- **URL Retrieval:** Decodes short codes and retrieves their corresponding original URLs.
+- **Persistent Storage:** Stores URL mappings in an SQLite database.
+- **ORM Integration:** Uses SQLAlchemy for database operations.
+- **URL Validation:** Uses Pydantic's `HttpUrl` to validate submitted URLs.
+- **Web Interface:** Serves an `index.html` page through the root endpoint.
+- **Database Management:** Includes an endpoint for deleting stored URL records.
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| FastAPI | REST API framework |
+| SQLAlchemy | Object Relational Mapper |
+| SQLite | Persistent database storage |
+| PyBase62 | Base62 encoding and decoding |
+| Pydantic | URL validation |
+| Uvicorn | ASGI application server |
+
+## Project Structure
+
+```text
 URL-Shortener/
 │
-├── main.py             # FastAPI application
-├── dbhandler.py        # SQLite and SQLAlchemy operations
+├── main.py             # FastAPI application and API routes
+├── dbhandler.py        # Database operations
+├── index.html          # Frontend interface
 ├── requirements.txt    # Project dependencies
-├── README.md           # Project documentation
-└── *.db                # SQLite database file (generated)
+├── README.md           # Documentation
+└── *.db                # SQLite database (generated)
+```
 
-⚙️ Installation and Setup
-1. Clone the Repository
-bash
-git clone <your-repository-url>
+## Installation and Setup
+
+### 1. Clone the repository
+
+```bash
+git clone <repository-url>
 cd URL-Shortener
+```
 
-2. Create a Virtual Environment
-bash
-python -m venv venv
+### 2. Install dependencies
 
-
-Activate the virtual environment:
-
-Windows:
-
-bash
-venv\Scripts\activate
-
-
-Linux / macOS:
-
-bash
-source venv/bin/activate
-
-1. Install Dependencies
-
-Install the required packages:
-
-bash
+```bash
 pip install -r requirements.txt
+```
 
-2. Run the Application
+### 3. Run the application
 
-Start the FastAPI application:
+Using FastAPI CLI:
 
-bash
+```bash
 fastapi dev main.py
+```
+
+Alternatively, using Uvicorn:
+
+```bash
+uvicorn main:app --reload
+```
 
 The application will be available at:
 
-text
-http://127.0.0.1:8000
+**http://127.0.0.1:8000**
 
-📦 Dependencies
+FastAPI automatically generates interactive API documentation at:
 
-Refer requirements.txt file
+- Swagger UI: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
 
-Note: Base 62 encoding used in this version
+---
 
-📡 API Documentation
-1. Home Endpoint
-Endpoint: /
-Method: POST
-Description: Returns a welcome message.
+## API Documentation
 
-Example Request:
+### 1. Home
 
-http
-POST http://127.0.0.1:8000/
+| Property | Value |
+|---|---|
+| Endpoint | `/` |
+| Method | `GET` |
+| Description | Serves the frontend HTML page. |
 
+**Example:**
 
-Response:
+```http
+GET http://127.0.0.1:8000/
+```
 
-json
-{
-    "message": "welcome to shorten-url"
-}
+Returns the `index.html` file using FastAPI's `FileResponse`.
 
-2. Shorten URL
-Endpoint: /shorten
-Method: POST
-Description: Converts an original URL into a Base62-encoded identifier.
+### 2. Shorten URL
 
-Parameter:
+| Property | Value |
+|---|---|
+| Endpoint | `/shorten` |
+| Method | `POST` |
+| Parameter | `org_url` |
+| Type | `HttpUrl` |
 
-Parameter	Type	Description
-org_url	String	Original URL to shorten
+Accepts a URL, checks whether it already exists in the database, and generates a Base62 short code.
 
-Example Request:
+**Example Request:**
 
-http
+```http
 POST http://127.0.0.1:8000/shorten?org_url=https://www.google.com
+```
 
+**Example Response:**
 
-Response:
-
-json
+```json
 {
     "response": "3F"
 }
+```
 
+The returned value represents the Base62-encoded database ID associated with the original URL.
 
-The response 3F represents the Base62-encoded database ID associated with the original URL.
+### 3. Retrieve Original URL
 
-3. Retrieve Original URL
-Endpoint: /retrieve
-Method: GET
-Description: Decodes a Base62 identifier and retrieves the corresponding original URL.
+| Property | Value |
+|---|---|
+| Endpoint | `/retrieve` |
+| Method | `GET` |
+| Parameter | `short_url` |
+| Type | `String` |
 
-Parameter:
+Accepts a Base62 identifier, decodes it into the original database ID, and retrieves the corresponding URL.
 
-Parameter	Type	Description
-short_url	String	Base62-encoded identifier
+**Example Request:**
 
-Example Request:
-
-http
+```http
 GET http://127.0.0.1:8000/retrieve?short_url=3F
+```
 
+**Example Response:**
 
-Response:
-
-json
+```json
 {
     "response": "https://www.google.com"
 }
-
+```
 
 If the short code does not exist:
 
-json
+```json
 {
     "message": "Cant find your link"
 }
+```
 
-4. Destroy Database
-Endpoint: /bigredbutton
-Method: DELETE
-Description: Deletes stored URL data by calling the database handler's destroy_db() function.
+### 4. Destroy Database
 
-Example Request:
+| Property | Value |
+|---|---|
+| Endpoint | `/bigredbutton` |
+| Method | `DELETE` |
+| Parameter | `confirmation` |
+| Type | `Boolean` |
 
-http
-DELETE http://127.0.0.1:8000/bigredbutton
+Deletes stored URL data by calling `destroy_db()` in the database handler.
 
+**Example Request:**
 
-Note: This endpoint is destructive. It should be protected with authentication and authorization before deployment.
+```http
+DELETE http://127.0.0.1:8000/bigredbutton?confirmation=true
+```
 
-🔄 How It Works
-URL Shortening Workflow
-The user submits an original URL through the /shorten endpoint.
-The application checks whether the URL already exists in the SQLite database.
-If the URL exists, its existing database ID is retrieved.
-Otherwise, the URL is stored using SQLAlchemy, and a database ID is generated.
-The database ID is encoded using Base62.
-The resulting short code is returned to the user.
-URL Retrieval Workflow
-The user provides a Base62-encoded identifier through /retrieve.
-The application decodes the identifier into its original database ID.
-SQLAlchemy queries the SQLite database using that ID.
-The original URL is returned if a matching record exists.
-🔢 Base62 Encoding
+**Response:**
 
-Base62 encoding represents numerical values using 62 characters:
+```json
+{
+    "message": "Mission Failed, Well get it next time!",
+    "Music": "SAD"
+}
+```
 
-A-Z – 26 uppercase letters.
-a-z – 26 lowercase letters.
-0-9 – 10 numerical digits.
+If confirmation is false:
 
-Instead of exposing database IDs directly, the application encodes them into shorter strings.
+```json
+{
+    "message": "Crisis averted! Good job agent 007"
+}
+```
 
-Example:
+> **Warning:** This is a destructive endpoint. It should be protected with authentication and authorization before deployment. It should not be publicly accessible.
 
-text
+---
+
+## How It Works
+
+### URL Shortening Workflow
+
+1. The user submits an original URL through `/shorten`.
+2. Pydantic validates the submitted URL.
+3. The application checks whether the URL already exists in the database.
+4. If it exists, the existing database ID is retrieved.
+5. Otherwise, the URL is inserted into the database and a new ID is generated.
+6. The database ID is encoded using Base62.
+7. The resulting short code is returned.
+
+### URL Retrieval Workflow
+
+1. The user submits a Base62 short code through `/retrieve`.
+2. The application decodes the short code into its original numerical ID.
+3. The database handler searches for the corresponding record.
+4. The original URL is returned if a matching record exists.
+
+---
+
+## Base62 Encoding
+
+Base62 represents numerical values using 62 characters:
+
+| Character Set | Count |
+|---|---:|
+| A-Z | 26 |
+| a-z | 26 |
+| 0-9 | 10 |
+| **Total** | **62** |
+
+Instead of exposing numerical database IDs directly, the application encodes them into shorter strings.
+
+**Example:**
+
+```text
 Original URL:
 https://www.google.com
 
@@ -201,21 +244,20 @@ Database ID:
 123 (illustrative)
 
 Base62 Encoded ID:
-3F (actual project example)
+3F (illustrative)
 
-Short Code:
+Returned Short Code:
 3F
+```
 
+The actual encoded value depends on the database-generated ID.
 
-The database ID above is illustrative; the actual ID depends on the database record.
+---
 
-🗄️ Database
+## Database
 
-The application uses SQLite for persistent URL storage and SQLAlchemy for database interactions.
+The application uses **SQLite** for persistent storage and **SQLAlchemy** for database interactions.
 
-👨‍💻 Author
+The database handler (`dbhandler.py`) manages:
 
-Developed using Python, FastAPI, SQLAlchemy, SQLite, and Base62 encoding.
-
-Project Goal: Build a simple and efficient URL-shortening service while understanding REST APIs, database operations, ORM concepts, and encoding techniques.
-
+- Checking whether
