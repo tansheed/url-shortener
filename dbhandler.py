@@ -1,5 +1,9 @@
 import os
 from sqlalchemy import create_engine,text
+# from dotenv import load_dotenv
+
+# load_dotenv()
+
 
 DATABASE_URL = os.environ["TURSO_DATABASE_URL"]
 AUTH_TOKEN = os.environ["TURSO_AUTH_TOKEN"]
