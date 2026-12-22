@@ -2,14 +2,14 @@ from fastapi import FastAPI
 import dbhandler as db
 import base62
 from pathlib import Path
-from pydantic import Field
+from pydantic import Field, HttpUrl
 from fastapi.responses import FileResponse
 
 app = FastAPI()
 
 @app.get("/")
 def home():
-    return FileResponse(Path(__file__).parent / "static"/"index.html")
+    return FileResponse(Path(__file__).parent /"index.html")
 
 def urlshortener(url : str):
     if (db.check(url,1)):
@@ -24,8 +24,8 @@ def retrieveurl(url : int):
 
 
 @app.post("/shorten")
-def shorterner_base62(org_url : str = Field(pattern = "^$")):
-    response = urlshortener(org_url)
+def shorterner_base62(org_url : HttpUrl):
+    response = urlshortener(str(org_url))
     #response = {"message":"shorten API working well","url":org_url}
     return {"response":response}
 
@@ -37,6 +37,10 @@ def retrieve_url(short_url : str):
 
     #response = {"message":"retieve API working well","url":response}
     return{"response":response}
+
+
+
+
 
 @app.delete("/bigredbutton")
 def destorydb(confirmation : bool):
