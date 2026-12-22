@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>URL shortener</title>
+<style>
+:root{--bg:#f7f8fa;--fg:#14213d;--mute:#5b657a;--line:#c9cfdb;--accent:#2546d0;--on:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#121826;--fg:#e8ecf5;--mute:#9aa5bd;--line:#35405a;--accent:#8ea6ff;--on:#121826;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:34rem;margin:0 auto;padding:18vh 1.25rem 2rem}
+h1{font-size:2rem;letter-spacing:-.02em;margin:0 0 2.5rem}
+form{margin-bottom:2.5rem}
+label{display:block;margin-bottom:.4rem;font-weight:600}
+.row{display:flex;gap:.5rem;flex-wrap:wrap}
+input,button{font:inherit;padding:.7rem .9rem;border-radius:6px}
+input{flex:1 1 14rem;min-width:0;border:1px solid var(--line);background:transparent;color:inherit}
+button{border:0;background:var(--accent);color:var(--on);font-weight:600;cursor:pointer}
+button:disabled{opacity:.6}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+output{display:block;margin-top:.75rem;overflow-wrap:anywhere;color:var(--mute)}
+output a{color:var(--accent);font-size:1.15rem;margin-right:.75rem}
+output button{padding:.25rem .7rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Shorten a link</h1>
+
+  <form id="shorten">
+    <label for="long">Long URL</label>
+    <div class="row">
+      <input id="long" type="url" placeholder="https://example.com/a/very/long/path" required>
+      <button>Shorten</button>
+    </div>
+    <output aria-live="polite"></output>
+  </form>
+
+  <form id="expand">
+    <label for="code">Look up a short link or code</label>
+    <div class="row">
+      <input id="code" placeholder="3F" required>
+      <button>Look up</button>
+    </div>
+    <output aria-live="polite"></output>
+  </form>
+</main>
+<script>
+const isWeb = u => /^https?:\/\//i.test(u);
+
+async function api(path, params, method = "GET") {
+  const res = await fetch(path + "?" + new URLSearchParams(params), { method });
+  if (!res.ok) throw new Error();
+  return (await res.json()).response;
+}
+
+function link(href) {
+  const a = document.createElement("a");
+  a.textContent = href;
+  if (isWeb(href)) { a.href = href; a.target = "_blank"; a.rel = "noopener"; }
+  return a;
+}
+
+function wire(id, run, failure) {
+  const form = document.getElementById(id);
+  const out = form.querySelector("output");
+  const button = form.querySelector("button");
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    button.disabled = true;
+    out.textContent = "Working…";
+    try { await run(form.querySelector("input").value.trim(), out); }
+    catch { out.textContent = failure; }
+    button.disabled = false;
+  });
+}
+
+wire("shorten", async (url, out) => {
+  if (!isWeb(url)) { out.textContent = "Start the URL with http:// or https://"; return; }
+  const code = await api("/shorten", { org_url: url }, "POST");
+  const short = location.origin + "/?c=" + code;
+  const copy = document.createElement("button");
+  copy.type = "button";
+  copy.textContent = "Copy";
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(short); copy.textContent = "Copied"; }
+    catch { copy.textContent = "Select the link to copy it"; }
+  };
+  out.replaceChildren(link(short), copy);
+}, "Couldn’t shorten that link. Check that the server is running.");
+
+wire("expand", async (value, out) => {
+  const code = value.split("?c=").pop();
+  const url = await api("/retrieve", { short_url: code });
+  if (url) out.replaceChildren(link(url));
+  else out.textContent = "No link found for that code.";
+}, "Couldn’t look up that code. Check it and try again.");
+
+// Opening /?c=CODE forwards to the original URL
+const code = new URLSearchParams(location.search).get("c");
+if (code) {
+  api("/retrieve", { short_url: code }).then(url => {
+    if (url && isWeb(url)) location.replace(url);
+    else throw new Error();
+  }).catch(() => {
+    document.querySelector("#expand output").textContent = "That short link doesn’t exist.";
+  });
+}
+</script>
+</body>
+</html>
