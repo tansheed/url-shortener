@@ -5,15 +5,21 @@ from sqlalchemy import create_engine,text
 # load_dotenv()
 
 
-DATABASE_URL = os.environ["TURSO_DATABASE_URL"]
-AUTH_TOKEN = os.environ["TURSO_AUTH_TOKEN"]
 
-engine = create_engine(
-    f"sqlite+libsql://{DATABASE_URL.removeprefix('libsql://')}?secure=true",
-    connect_args={
-        "auth_token": AUTH_TOKEN
-    }
-)
+development = False   # put false before commiting
+
+if development:
+    engine = create_engine("sqlite+pysqlite:///url_db.db")
+
+else:
+    DATABASE_URL = os.environ["TURSO_DATABASE_URL"]
+    AUTH_TOKEN = os.environ["TURSO_AUTH_TOKEN"]
+    engine = create_engine(
+        f"sqlite+libsql://{DATABASE_URL.removeprefix('libsql://')}?secure=true",
+        connect_args={
+            "auth_token": AUTH_TOKEN
+        }
+    )
 
 # DB creator
 with engine.begin() as conn:
